@@ -34,13 +34,14 @@ Our project uses:
 
 ### 1. Environment Variables
 
-Environment variables (including `DATABASE_URL`, `SUPABASE_*`, etc.) are synced via **pull-secrets**. From the repo root, run:
+The apps' environment variables (including `DATABASE_URL`, `SUPABASE_*`, etc.) live in Infisical and are injected when an app starts: `pnpm dev` runs each app through `scripts/with-secrets.mjs`, so there are no `.env.local` files to create or keep in sync. See [Getting Started](/getting-started) for the one-time `.env` setup.
+
+Migrations don't go through Infisical. `pnpm migrate` reads `DATABASE_URL` from `packages/server/db/.env.local` (or a root `.env.local`), so put the connection string for the database you're migrating there:
 
 ```bash
-pnpm pull-secrets
+# packages/server/db/.env.local
+DATABASE_URL=postgresql://...
 ```
-
-This creates or updates `.env.local` in each app (web, admin) and loads the values needed for the database and Supabase. You do not need to create or edit these files manually. See [Getting Started](/getting-started) for Infisical/pull-secrets setup.
 
 ### 2. Database Migrations
 
@@ -232,7 +233,7 @@ Supabase is used for **auth** and **storage**. Apps create a Supabase client via
 
 ### Seed scripts
 
-Create a seed script that uses the database connection from `@uwdsc/db` (or run SQL via db-migrate/psql). Ensure you have run `pnpm pull-secrets` so `DATABASE_URL` and other env vars are available. Run the seed with `tsx` or from an app script.
+Create a seed script that uses the database connection from `@uwdsc/db` (or run SQL via db-migrate/psql). Make sure `DATABASE_URL` is set, either in `packages/server/db/.env.local` like migrations, or by running the script through `scripts/with-secrets.mjs` so it gets the app's secrets from Infisical. Run the seed with `tsx` or from an app script.
 
 ## Best Practices
 

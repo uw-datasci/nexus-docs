@@ -103,28 +103,26 @@ This will install all dependencies for all packages and apps in the monorepo. Th
 
 ### 4. Set Up Environment Variables
 
-First, create a `.env` file in the **root directory** of the repository:
+Copy the example file to a `.env` in the **root directory** of the repository:
+
+```bash
+cp .env.example .env
+```
+
+It holds your Infisical machine identity and where each app's secrets live in Infisical:
 
 ```bash
 INFISICAL_CLIENT_ID=<insert-id-here>
 INFISICAL_CLIENT_SECRET=<insert-secret-here>
+WEB_INFISICAL_PATH=/website/web
+ADMIN_INFISICAL_PATH=/website/admin
 ```
 
-> **Note**: Contact the Dev VPs on Discord to get your Infisical credentials, or check the DSC exec server for the values.
+> **Note**: Contact the Dev VPs on Discord to get your Infisical credentials, or check the DSC exec server for the values. If you leave the two credentials blank, the scripts fall back to your own `infisical login` session.
 
-Then, pull environment variables from Infisical:
+That's the only env file you need for the apps. There's no secrets-sync step: `pnpm dev` (and `pnpm build:local`) run each app through `scripts/with-secrets.mjs`, which uses `infisical run` to inject the app's secrets as environment variables when it starts. Secrets are never written to disk. If you still have `apps/web/.env.local` or `apps/admin/.env.local` from the old `pnpm pull-secrets`, delete them; the apps warn about them on startup.
 
-```bash
-pnpm pull-secrets
-```
-
-The `pull-secrets` script will:
-
-- Install the Infisical CLI globally if it's not already installed
-- Initialize Infisical configuration if needed
-- Authenticate with Infisical (using machine identity or user login)
-- Sync environment variables from Infisical for `web` and `admin` apps
-- Create `.env.local` in each app directory with the synced secrets
+Migrations are separate and don't use Infisical; see [Database Setup](/guides/database).
 
 ## Running the Apps
 
@@ -168,6 +166,14 @@ pnpm build --filter=web
 pnpm build --filter=admin
 ```
 
+### Build Locally With Secrets
+
+`pnpm build` is what CI and Vercel run, and they supply the environment themselves. On your machine it fails on missing secrets, so build with them injected from Infisical instead:
+
+```bash
+pnpm build:local            # next build for web, then admin
+```
+
 ## Common Commands
 
 ```bash
@@ -177,15 +183,17 @@ pnpm dev:web                # Start main website only
 pnpm dev:admin              # Start admin app only
 
 # Building
-pnpm build                  # Build all packages
+pnpm build                  # Build all packages (CI/Vercel; needs secrets in the environment)
+pnpm build:local            # Build web + admin with secrets injected from Infisical
 
 # Code Quality
 pnpm lint                   # Lint all packages (eslint --max-warnings 0; warnings fail)
 pnpm check-types            # Type-check the whole workspace
 pnpm format                 # Format code with Prettier
+pnpm format:check           # Check formatting without writing (CI runs this)
+pnpm check                  # Everything the pre-push hook runs: format check, lint, types, build:local
 
-# Secrets & Database
-pnpm pull-secrets           # Sync env vars from Infisical into apps/*/.env.local
+# Database
 pnpm migrate                # Apply database migrations
 pnpm migrate:down           # Roll back the last migration
 pnpm migrate:create <name>  # Scaffold a new migration

@@ -238,9 +238,24 @@ pnpm check-types   # tsc --noEmit across the workspace
 pnpm dev:web       # or dev:admin - run the relevant app and exercise the change manually
 ```
 
+`pnpm check` runs everything the CI Quality Gate checks in one go: `prettier --check`, lint, type-check, then `pnpm build:local` for web and admin. It's also what the pre-push hook runs (see [Git Hooks](#git-hooks)).
+
 If you're adding a new package that should be tested, `@uw-datasci/raft` (a separate repo) uses Vitest as a reference pattern - see its `pnpm test` / `pnpm test:watch` scripts.
 
 ## Git Workflow
+
+### Git Hooks
+
+`pnpm install` sets up [husky](https://typicode.github.io/husky/) hooks that mirror the CI Quality Gate, so problems show up before a PR does:
+
+| Hook       | Runs                                                                                                                                     | Time          |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| pre-commit | `lint-staged` (prettier on staged files, `eslint --fix` on staged `.ts`/`.tsx` from the package that owns them), then `pnpm check-types` | a few seconds |
+| pre-push   | `pnpm check`: prettier `--check`, lint, type-check, then `pnpm build:local` (web and admin, secrets injected from Infisical)             | ~30–60s       |
+
+Fixes from lint-staged are re-staged automatically. To skip a hook once, use `git commit --no-verify` or `git push --no-verify`; CI still runs the same checks on the PR.
+
+If a hook fails in GitHub Desktop or VS Code with "pnpm not found on PATH", your GUI app isn't loading your shell profile. The fix (a `~/.config/husky/init.sh`) is in the repo README's **Git hooks** section.
 
 ### Branch Strategy
 
